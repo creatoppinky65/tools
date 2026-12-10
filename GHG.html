@@ -44,7 +44,7 @@
     }
 
     h1 { margin: 0 0 6px; font-size: clamp(1.55rem, 4vw, 2.2rem); color: #ffeb3b; }
-    header p { margin: 0; opacity: 0.9; }
+    header p { margin: 0; color: #ffeb3b; }
 
     main { padding: 22px 0 40px; }
 
@@ -249,7 +249,7 @@
   <header>
     <div class="wrap">
       <h1>碳盤查計算小工具</h1>
-      <p>天數計算｜質量平衡法｜重量／體積換算｜常用單位換算｜計算說明</p>
+      <p>天數計算｜質量平衡法｜重量／體積換算｜常用單位換算｜電力排碳係數｜計算說明</p>
     </div>
   </header>
 
@@ -263,12 +263,13 @@
       <button class="tab" aria-selected="false" data-target="mass-balance">2. 質量平衡法</button>
       <button class="tab" aria-selected="false" data-target="density">3. 重量／體積換算</button>
       <button class="tab" aria-selected="false" data-target="unit">4. 單位換算</button>
-      <button class="tab" aria-selected="false" data-target="mass-balance-guide">5. 質量平衡法說明</button>
+      <button class="tab" aria-selected="false" data-target="electricity-factors">5. 電力排碳係數</button>
+      <button class="tab" aria-selected="false" data-target="mass-balance-guide">6. 質量平衡法說明</button>
     </nav>
 
     <section id="days" class="panel active">
       <h2>天數計算</h2>
-      <p class="desc">計算活動總天數、盤查期間內有效天數、分攤比例，以及依天數比例分攤後的活動數據。</p>
+      <p class="desc">分攤比例為活動總天數 ÷ 盤查期間天數，兩者使用相同計日方式。</p>
 
       <div class="grid">
         <div>
@@ -437,6 +438,15 @@
             <label for="mbOxidation">氧化／燃燒效率（%）</label>
             <input type="number" id="mbOxidation" value="100" step="any" min="0" max="100">
           </div>
+          <div>
+            <label for="mbActivityDays">活動天數</label>
+            <input type="number" id="mbActivityDays" step="any" min="0">
+            <span class="field-note">兩欄皆留空時，直接計算 CO₂ 排放量。</span>
+          </div>
+          <div>
+            <label for="mbInventoryDays">盤查期間天數</label>
+            <input type="number" id="mbInventoryDays" step="any" min="0">
+          </div>
         </div>
 
         <div id="mbFormulaArea" class="grid hidden" style="margin-top:14px;">
@@ -550,6 +560,74 @@
     </section>
 
 
+    <section id="electricity-factors" class="panel">
+      <h2>電力排碳係數</h2>
+      <p class="desc">經濟部能源署公布的民國 111 至 114 年度係數，單位為 kg CO₂e／度（kWh）。</p>
+      <h3>電力排放量試算</h3>
+      <form id="electricityCalculator" novalidate>
+        <div class="grid">
+          <div>
+            <label for="electricityYear">民國年度／係數來源</label>
+            <select id="electricityYear">
+              <option value="">請選擇年度或外購電力</option>
+              <option value="111">民國 111 年</option>
+              <option value="112">民國 112 年</option>
+              <option value="113">民國 113 年</option>
+              <option value="114">民國 114 年</option>
+              <option value="custom">外購電力</option>
+            </select>
+          </div>
+          <div id="electricityScopeField" class="hidden">
+            <label for="electricityScope">114 年度適用範圍</label>
+            <select id="electricityScope"></select>
+          </div>
+          <div>
+            <label for="electricityFactor">電力排碳係數（kg CO₂e／kWh）</label>
+            <input type="number" id="electricityFactor" min="0" step="any" readonly>
+          </div>
+          <div>
+            <label for="electricityUsage">用電量（度／kWh）</label>
+            <input type="number" id="electricityUsage" min="0" step="any">
+          </div>
+          <div>
+            <label for="electricityActivityDays">活動天數</label>
+            <input type="number" id="electricityActivityDays" min="0" step="any" aria-describedby="electricityDaysNote">
+            <span class="field-note" id="electricityDaysNote">兩欄皆留空時，直接以用電量乘以係數。</span>
+          </div>
+          <div>
+            <label for="electricityInventoryDays">盤查期間天數</label>
+            <input type="number" id="electricityInventoryDays" min="0" step="any" aria-describedby="electricityDaysNote">
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="action primary">計算電力排放量</button>
+          <button type="reset" class="action ghost">清除</button>
+        </div>
+      </form>
+      <div id="electricityError" class="error" role="alert"></div>
+      <div id="electricityResult" class="result" aria-live="polite"></div>
+
+      <h3>年度係數與適用範圍</h3>
+      <div class="notice">114 年度請依電費單的電價種類選用係數。產業盤查適用的電價種類使用 0.466。</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">民國年度（西元）</th><th scope="col">係數（kg CO₂e／kWh）</th><th scope="col">適用範圍</th><th scope="col">官方來源</th></tr>
+          </thead>
+          <tbody>
+            <tr data-electricity-year="111"><td>111（2022）</td><td>0.495</td><td>購買及使用公用售電業電力</td><td><a href="https://www.moeaea.gov.tw/ECW/populace/content/wHandMenuFile.ashx?file_id=15275">111 年度公告（PDF）</a></td></tr>
+            <tr data-electricity-year="112"><td>112（2023）</td><td>0.494</td><td>購買及使用公用售電業電力</td><td><a href="https://www.moeaea.gov.tw/ECW/populace/content/wHandMenuFile.ashx?file_id=16499">112 年度公告（PDF）</a></td></tr>
+            <tr data-electricity-year="113"><td>113（2024）</td><td>0.474</td><td>購買及使用公用售電業電力</td><td><a href="https://www.moeaea.gov.tw/ECW/populace/content/wHandMenuFile.ashx?file_id=16728">113 年度公告（PDF）</a></td></tr>
+            <tr data-electricity-year="114"><td>114（2025）</td><td>0.467</td><td>公用售電業整體銷售電量平均，供電業管制管理</td><td><a href="https://www.moeaea.gov.tw/ECW/populace/content/wHandMenuFile.ashx?file_id=17083">114 年度公告（PDF）</a></td></tr>
+            <tr data-electricity-year="114"><td>114（2025）</td><td>0.466</td><td>產業盤查：表燈營業、低壓電力、高壓電力、特高壓電力</td><td><a href="https://www.moeaea.gov.tw/ECW/populace/content/wHandMenuFile.ashx?file_id=17083">114 年度公告（PDF）</a></td></tr>
+            <tr data-electricity-year="114"><td>114（2025）</td><td>0.471</td><td>表燈非營業、包燈用戶</td><td><a href="https://www.moeaea.gov.tw/ECW/populace/content/wHandMenuFile.ashx?file_id=17083">114 年度公告（PDF）</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>外購電力排放量（kg CO₂e）＝用電量（kWh）× 適用的電力排碳係數。</p>
+      <p><a href="https://www.moeaea.gov.tw/ECW/populace/content/SubMenu.aspx?menu_id=114&amp;sub_menu_id=8527">經濟部能源署｜我國電力排碳係數</a></p>
+    </section>
+
     <section id="mass-balance-guide" class="panel">
       <h2>質量平衡法詳細說明</h2>
       <p class="desc">說明乙炔、焊條及其他含碳物料如何由活動量換算為 CO₂ 排放量，以及兩套原子量基準的差異。</p>
@@ -561,7 +639,8 @@
       <h3>一、通用計算公式</h3>
       <div class="formula">
         CO₂ 排放量（kg CO₂）<br>
-        = 物料使用量（kg） × 純度 × 碳含量 × 氧化／燃燒效率 × CO₂／C 質量比<br><br>
+        = 物料使用量（kg） × 純度 × 碳含量 × 氧化／燃燒效率 × CO₂／C 質量比<br>
+        同時填寫兩項天數時，再乘以（活動天數 ÷ 盤查期間天數）。<br><br>
         CO₂ 排放量（tCO₂e） = CO₂ 排放量（kg CO₂） ÷ 1,000
       </div>
 
@@ -640,7 +719,7 @@
 
     <section class="record-box">
       <h2>計算紀錄</h2>
-      <p class="desc">按各分頁的「加入計算紀錄」後，可匯出 CSV 作為工作底稿。紀錄會保存在目前瀏覽器。</p>
+      <p class="desc">按「加入計算紀錄」後，紀錄僅保留在目前分頁的工作階段。同一分頁重新整理可繼續使用，關閉前可匯出 CSV 作為工作底稿。</p>
       <div class="actions" style="margin-top:0;margin-bottom:12px;">
         <button class="action primary" onclick="exportRecords()">匯出 CSV</button>
         <button class="action ghost" onclick="window.print()">列印目前頁面</button>
@@ -664,13 +743,38 @@
     </section>
 
     <footer>
+      <details>
+        <summary>資料處理與試算用途</summary>
+        <p>本工具在瀏覽器內計算，輸入與試算結果不會上傳。加入的計算紀錄僅保留於目前分頁的工作階段，也可手動清除。匯出的 CSV 會留在下載裝置，請妥善保管。</p>
+        <p>透過 GitHub Pages 瀏覽時，GitHub 會基於安全目的記錄訪客 IP 位址。<a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages">GitHub Pages 說明</a></p>
+        <p>結果供溫室氣體盤查試算與工作底稿使用。正式登錄或查驗前，請核對活動數據、係數來源、適用年度與分攤依據。</p>
+      </details>
       版本 1.5｜天數頁統一總天數與有效天數字級、有效天數改為深藍色，並統一數值最多顯示 8 位小數。
     </footer>
   </main>
 
   <script>
     const currentResults = {};
-    let records = JSON.parse(localStorage.getItem('carbonCalcRecords') || '[]');
+    const recordsKey = 'carbonCalcRecords';
+    let records = [];
+    try {
+      const savedRecords = JSON.parse(sessionStorage.getItem(recordsKey) || '[]');
+      if (Array.isArray(savedRecords)) records = savedRecords;
+    } catch {
+      // 記錄無法讀取時，仍可使用本頁計算功能。
+    }
+
+    function storeRecords() {
+      try {
+        if (records.length) {
+          sessionStorage.setItem(recordsKey, JSON.stringify(records));
+        } else {
+          sessionStorage.removeItem(recordsKey);
+        }
+      } catch {
+        // 瀏覽器限制儲存時，仍可使用本頁的記錄與匯出功能。
+      }
+    }
 
     const nf = new Intl.NumberFormat('zh-TW', {
       minimumFractionDigits: 0,
@@ -718,6 +822,103 @@
       });
     });
 
+    const electricityForm = document.getElementById('electricityCalculator');
+    const electricityYear = document.getElementById('electricityYear');
+    const electricityScope = document.getElementById('electricityScope');
+    const electricityFactor = document.getElementById('electricityFactor');
+    const electricityScopeField = document.getElementById('electricityScopeField');
+    const electricityRows = [...document.querySelectorAll('[data-electricity-year]')];
+
+    function updateElectricityYear() {
+      const scopes = electricityRows.filter(row => row.dataset.electricityYear === electricityYear.value);
+      const chooseScope = scopes.length > 1;
+      electricityScopeField.classList.toggle('hidden', !chooseScope);
+      electricityScope.disabled = !chooseScope;
+      electricityScope.replaceChildren(new Option('請選擇適用範圍', ''));
+      if (chooseScope) {
+        for (const row of scopes) {
+          electricityScope.add(new Option(row.cells[2].textContent, row.cells[1].textContent));
+        }
+      }
+      electricityFactor.readOnly = electricityYear.value !== 'custom';
+      electricityFactor.value = scopes.length === 1 ? scopes[0].cells[1].textContent : '';
+    }
+
+    electricityYear.addEventListener('change', updateElectricityYear);
+    electricityScope.addEventListener('change', () => {
+      electricityFactor.value = electricityScope.value;
+    });
+    electricityForm.addEventListener('input', () => {
+      setError('electricityError');
+      hideResult('electricityResult');
+    });
+    electricityForm.addEventListener('reset', () => {
+      queueMicrotask(() => {
+        updateElectricityYear();
+        setError('electricityError');
+        hideResult('electricityResult');
+      });
+    });
+
+    electricityForm.addEventListener('submit', event => {
+      event.preventDefault();
+      setError('electricityError');
+      hideResult('electricityResult');
+
+      try {
+        if (!electricityYear.value) throw new Error('請選擇年度或外購電力。');
+        if (electricityYear.value === '114' && !electricityScope.value) {
+          throw new Error('請選擇 114 年度適用範圍。');
+        }
+
+        const usage = num('electricityUsage');
+        const factor = num('electricityFactor');
+        if (!Number.isFinite(usage) || usage < 0) throw new Error('請輸入 0 以上的用電量。');
+        if (!Number.isFinite(factor) || factor < 0) throw new Error('請輸入 0 以上的電力排碳係數。');
+
+        const activityField = document.getElementById('electricityActivityDays');
+        const inventoryField = document.getElementById('electricityInventoryDays');
+        if (activityField.validity.badInput || inventoryField.validity.badInput) {
+          throw new Error('請輸入有效的天數。');
+        }
+        const useAllocation = activityField.value !== '' || inventoryField.value !== '';
+        if (useAllocation && (activityField.value === '' || inventoryField.value === '')) {
+          throw new Error('請同時輸入活動天數與盤查期間天數，或將兩欄皆留空。');
+        }
+        const activityDays = num('electricityActivityDays');
+        const inventoryDays = num('electricityInventoryDays');
+        if (useAllocation && (!Number.isFinite(activityDays) || activityDays < 0 ||
+            !Number.isFinite(inventoryDays) || inventoryDays <= 0)) {
+          throw new Error('活動天數須為 0 以上，盤查期間天數須大於 0。');
+        }
+
+        const ratio = useAllocation ? activityDays / inventoryDays : 1;
+        const baseKg = usage * factor;
+        const co2Kg = baseKg * ratio;
+        if (!Number.isFinite(co2Kg)) throw new Error('計算結果超出可顯示範圍，請檢查輸入數值。');
+
+        const allocationSteps = useAllocation
+          ? `<br>分攤比例 = ${fmt(activityDays)} ÷ ${fmt(inventoryDays)} = ${fmt(ratio * 100)}%<br>
+             分攤後排放量 = ${fmt(baseKg)} × ${fmt(activityDays)} ÷ ${fmt(inventoryDays)} = ${fmt(co2Kg)} kg CO₂e`
+          : '';
+        showResult('electricityResult', `
+          <strong class="big">電力排放量：${fmt(co2Kg)} kg CO₂e</strong><br>
+          換算為公噸：${fmt(co2Kg / 1000)} tCO₂e
+          <div class="formula">
+            用電量 × 電力排碳係數 = ${fmt(usage)} kWh × ${fmt(factor)} kg CO₂e／kWh = ${fmt(baseKg)} kg CO₂e
+            ${allocationSteps}
+          </div>
+        `);
+      } catch (error) {
+        setError('electricityError', error.message);
+      }
+    });
+
+    updateElectricityYear();
+    if (location.hash === '#electricity-factors') {
+      document.querySelector('[data-target="electricity-factors"]').click();
+    }
+
     function toUtcDate(value) {
       const [y, m, d] = value.split('-').map(Number);
       return new Date(Date.UTC(y, m - 1, d));
@@ -725,6 +926,8 @@
 
     function calcDays() {
       setError('daysError');
+      hideResult('daysResult');
+      delete currentResults.days;
       const invStartV = document.getElementById('invStart').value;
       const invEndV = document.getElementById('invEnd').value;
       if (!invStartV || !invEndV) {
@@ -748,24 +951,26 @@
       const addDay = method === 'inclusive' ? 1 : 0;
       const totalActivityDays = (actEnd - actStart) / 86400000 + addDay;
 
-      if (totalActivityDays <= 0) {
-        setError('daysError', '活動總天數必須大於 0。');
+      const inventoryDays = (invEnd - invStart) / 86400000 + addDay;
+      if (inventoryDays <= 0) {
+        setError('daysError', '盤查期間天數必須大於 0。');
+        return;
+      }
+
+      if (totalActivityDays < 0) {
+        setError('daysError', '活動總天數不可小於 0。');
         return;
       }
 
       const effectiveStart = new Date(Math.max(invStart.getTime(), actStart.getTime()));
       const effectiveEnd = new Date(Math.min(invEnd.getTime(), actEnd.getTime()));
 
-      if (effectiveStart > effectiveEnd) {
-        setError('daysError', '活動期間與盤查期間沒有重疊。');
-        hideResult('daysResult');
-        return;
-      }
-
-      const effectiveDays = (effectiveEnd - effectiveStart) / 86400000 + addDay;
-      const allocationRatio = effectiveDays / totalActivityDays;
-      const effectiveStartText = effectiveStart.toISOString().slice(0, 10);
-      const effectiveEndText = effectiveEnd.toISOString().slice(0, 10);
+      const hasOverlap = effectiveStart <= effectiveEnd;
+      const effectiveDays = hasOverlap ? (effectiveEnd - effectiveStart) / 86400000 + addDay : 0;
+      const effectivePeriod = hasOverlap
+        ? `${effectiveStart.toISOString().slice(0, 10)} ～ ${effectiveEnd.toISOString().slice(0, 10)}`
+        : '無重疊';
+      const allocationRatio = totalActivityDays / inventoryDays;
       const methodText = method === 'inclusive' ? '含起訖日' : '日期差';
 
       const activityAmountRaw = document.getElementById('activityAmount').value;
@@ -784,9 +989,7 @@
         allocationHtml = `
           <br><strong class="big">盤查期間分攤數據：${fmt(allocatedAmount)} ${escapeHtml(activityUnit)}</strong>
           <div class="formula">
-            分攤比例 = 有效天數 ÷ 活動總天數 = ${fmt(effectiveDays)} ÷ ${fmt(totalActivityDays)}
-            = ${fmt(allocationRatio)}（${fmt(allocationRatio * 100)}%）<br>
-            分攤數據 = ${fmt(activityAmount)} ${escapeHtml(activityUnit)} × ${fmt(effectiveDays)} ÷ ${fmt(totalActivityDays)}
+            分攤數據 = ${fmt(activityAmount)} ${escapeHtml(activityUnit)} × ${fmt(totalActivityDays)} ÷ ${fmt(inventoryDays)}
             = ${fmt(allocatedAmount)} ${escapeHtml(activityUnit)}
           </div>
         `;
@@ -796,12 +999,14 @@
       showResult('daysResult', `
         <strong class="big">活動總天數：${fmt(totalActivityDays)} 日</strong><br>
         <strong class="big effective-days">盤查期間內有效天數：${fmt(effectiveDays)} 日</strong><br>
-        有效天數占比：${fmt(allocationRatio * 100)}%
+        <strong class="big">盤查期間天數：${fmt(inventoryDays)} 日</strong><br>
+        分攤比例：${fmt(allocationRatio * 100)}%
         <div class="formula">
           活動期間：${actStartV} ～ ${actEndV}<br>
           活動總天數：(${actEndV} − ${actStartV}) ${addDay ? '+ 1 日' : ''} = ${fmt(totalActivityDays)} 日<br>
-          有效期間：${effectiveStartText} ～ ${effectiveEndText}<br>
-          有效天數：(${effectiveEndText} − ${effectiveStartText}) ${addDay ? '+ 1 日' : ''} = ${fmt(effectiveDays)} 日
+          盤查期間天數：(${invEndV} − ${invStartV}) ${addDay ? '+ 1 日' : ''} = ${fmt(inventoryDays)} 日<br>
+          有效期間：${effectivePeriod}<br>
+          分攤比例 = 活動總天數 ÷ 盤查期間天數 = ${fmt(totalActivityDays)} ÷ ${fmt(inventoryDays)}
         </div>
         ${allocationHtml}
       `);
@@ -809,8 +1014,8 @@
       currentResults.days = {
         module: '天數與比例分攤',
         inputs: `盤查期間 ${invStartV}～${invEndV}；活動期間 ${actStartV}～${actEndV}；方式 ${methodText}；活動總數據 ${activityAmountRaw || '未輸入'} ${activityUnit}`,
-        formula: '活動總天數 = 活動迄日 - 活動起日 + 1；有效天數 = 與盤查期間重疊天數；分攤數據 = 活動總數據 × 有效天數 ÷ 活動總天數',
-        result: `總天數 ${fmt(totalActivityDays)} 日；有效天數 ${fmt(effectiveDays)} 日；比例 ${fmt(allocationRatio * 100)}%；分攤結果 ${allocationResultText}`
+        formula: '分攤數據 = 活動總數據 × 活動總天數 ÷ 盤查期間天數',
+        result: `活動總天數 ${fmt(totalActivityDays)} 日；盤查期間天數 ${fmt(inventoryDays)} 日；有效天數 ${fmt(effectiveDays)} 日；分攤比例 ${fmt(allocationRatio * 100)}%；分攤結果 ${allocationResultText}`
       };
     }
 
@@ -985,7 +1190,32 @@
         const atomic = getMbAtomicValues();
         const carbonKg = activity.kg * purity / 100 * carbonContent / 100;
         const oxidizedCarbonKg = carbonKg * oxidation / 100;
-        const co2Kg = oxidizedCarbonKg * atomic.co2ToC;
+        const activityDaysField = document.getElementById('mbActivityDays');
+        const inventoryDaysField = document.getElementById('mbInventoryDays');
+        if (activityDaysField.validity.badInput || inventoryDaysField.validity.badInput) {
+          throw new Error('請輸入有效的天數。');
+        }
+
+        const useAllocation = activityDaysField.value !== '' || inventoryDaysField.value !== '';
+        const activityDays = num('mbActivityDays');
+        const inventoryDays = num('mbInventoryDays');
+        if (useAllocation && (activityDaysField.value === '' || inventoryDaysField.value === '')) {
+          throw new Error('請同時輸入活動天數與盤查期間天數，或將兩欄皆留空。');
+        }
+        if (useAllocation && (!Number.isFinite(activityDays) || activityDays < 0 ||
+            !Number.isFinite(inventoryDays) || inventoryDays <= 0)) {
+          throw new Error('活動天數須為 0 以上，盤查期間天數須大於 0。');
+        }
+
+        const baseCo2Kg = oxidizedCarbonKg * atomic.co2ToC;
+        const co2Kg = useAllocation ? baseCo2Kg * (activityDays / inventoryDays) : baseCo2Kg;
+        if (!Number.isFinite(co2Kg)) {
+          throw new Error('計算結果超出可顯示範圍，請檢查輸入數值。');
+        }
+        const allocationSteps = useAllocation
+          ? `<br>分攤比例 = ${fmt(activityDays)} ÷ ${fmt(inventoryDays)} = ${fmt(activityDays / inventoryDays * 100)}%<br>
+             分攤後 CO₂ = ${fmt(baseCo2Kg)} × ${fmt(activityDays)} ÷ ${fmt(inventoryDays)} = ${fmt(co2Kg)} kg CO₂`
+          : '';
         const co2Ton = co2Kg / 1000;
 
         let basisWarning = '';
@@ -1029,15 +1259,15 @@
             ${activity.formula}<br>
             物料中碳量 = ${fmt(activity.kg)} kg × ${fmt(purity)}% × ${fmt(carbonContent)}% = ${fmt(carbonKg)} kg-C<br>
             氧化碳量 = ${fmt(carbonKg)} kg-C × ${fmt(oxidation)}% = ${fmt(oxidizedCarbonKg)} kg-C<br>
-            CO₂ = ${fmt(oxidizedCarbonKg)} kg-C × ${ratioText} = ${fmt(co2Kg)} kg CO₂${directChemicalFormula}<br>
+            CO₂ = ${fmt(oxidizedCarbonKg)} kg-C × ${ratioText} = ${fmt(baseCo2Kg)} kg CO₂${directChemicalFormula}${allocationSteps}<br>
             公噸 CO₂e = ${fmt(co2Kg)} ÷ 1,000 = ${fmt(co2Ton)} tCO₂e
           </div>
         `);
 
         currentResults.massBalance = {
           module: '含碳物料質量平衡法',
-          inputs: `${material}；原子量基準 ${atomic.label}；活動量 ${activity.detail}；純度 ${purity}%；碳含量 ${carbonContent} wt%；氧化效率 ${oxidation}%`,
-          formula: `CO₂ = 使用量(kg) × 純度 × 碳含量 × 氧化效率 × ${ratioText}`,
+          inputs: `${material}；原子量基準 ${atomic.label}；活動量 ${activity.detail}；純度 ${purity}%；碳含量 ${carbonContent} wt%；氧化效率 ${oxidation}%${useAllocation ? `；活動天數 ${activityDays} 日；盤查期間 ${inventoryDays} 日` : ''}`,
+          formula: `CO₂ = 使用量(kg) × 純度 × 碳含量 × 氧化效率 × ${ratioText}${useAllocation ? ' ×（活動天數 ÷ 盤查期間天數）' : ''}`,
           result: `${fmt(co2Ton)} tCO₂e；${fmt(co2Kg)} kg CO₂`
         };
       } catch (error) {
@@ -1048,6 +1278,8 @@
     }
 
     function resetMassBalance() {
+      document.getElementById('mbActivityDays').value = '';
+      document.getElementById('mbInventoryDays').value = '';
       document.getElementById('mbAtomicBasis').value = 'moenv';
       document.getElementById('mbPreset').value = 'acetylene';
       document.getElementById('mbQuantityMethod').value = 'direct';
@@ -1225,7 +1457,7 @@
         time: new Date().toLocaleString('zh-TW', { hour12: false }),
         ...item
       });
-      localStorage.setItem('carbonCalcRecords', JSON.stringify(records));
+      storeRecords();
       renderRecords();
     }
 
@@ -1249,20 +1481,25 @@
 
     function deleteRecord(index) {
       records.splice(index, 1);
-      localStorage.setItem('carbonCalcRecords', JSON.stringify(records));
+      storeRecords();
       renderRecords();
     }
 
     function clearRecords() {
       if (!records.length || confirm('確定要清除全部計算紀錄嗎？')) {
         records = [];
-        localStorage.removeItem('carbonCalcRecords');
+        storeRecords();
         renderRecords();
       }
     }
 
     function csvCell(value) {
-      return `"${String(value ?? '').replaceAll('"', '""')}"`;
+      const valueText = String(value ?? '');
+      // Protect spreadsheet imports from formula-like cells, including leading whitespace.
+      const startsLikeFormula = /^[\t\r\n]/.test(valueText) ||
+        /^[=+\-@＝＋－＠]/.test(valueText.trimStart());
+      const textCell = startsLikeFormula ? "'" + valueText : valueText;
+      return `"${textCell.replaceAll('"', '""')}"`;
     }
 
     function exportRecords() {
